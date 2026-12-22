@@ -1,0 +1,224 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>THE MOST SMK KH DEWANTORO</title><style>
+@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap');
+:root{--ink:#1d1545;--gold:#ffbe2e;--bg:#f3f1fa;--card:#fff;--line:#dcd7ee}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Bricolage Grotesque',system-ui,sans-serif}
+header{background:var(--ink);color:#fff;padding:40px 20px;border-bottom:10px solid var(--gold);text-align:center}
+h1{margin:0;font-size:clamp(2.6rem,11vw,5rem);line-height:.95;font-weight:800}header p{margin:10px 0 0;font-size:1.1rem}
+main{max-width:720px;margin:auto;padding:20px 16px 110px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:18px}
+h2{margin:0 0 12px}input,select,button{font:inherit;padding:12px;border-radius:10px;border:1px solid var(--line);max-width:100%}
+.box>input,.box>select,.box>.full{width:100%;margin-bottom:10px}
+button{background:var(--ink);color:#fff;font-weight:600;cursor:pointer}button.alt{background:var(--card);color:var(--ink)}
+.opt{display:flex;gap:12px;align-items:center;border:2px solid var(--line);border-radius:12px;padding:12px;margin-top:8px;cursor:pointer;transition:.2s}
+.opt input{width:20px;height:20px;flex:none;accent-color:var(--ink)}.opt:has(:checked){border-color:var(--ink);background:#fff3d1}
+.opt small{display:block;opacity:.7}
+.bar{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
+.bar button{display:block;width:100%;max-width:688px;margin:auto}
+dialog{border:0;border-radius:16px;padding:20px;width:min(92vw,440px)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}.row>span{flex:1;min-width:150px}
+meter{width:100%;height:14px}.err{color:#b3261e;font-weight:600}[hidden]{display:none!important}
+select:disabled{opacity:.6}
+#live header{display:none}.clock{background:var(--ink);color:#fff;border-radius:16px;padding:18px;text-align:center;margin-bottom:18px;border-bottom:8px solid var(--gold)}
+#lt{font-size:clamp(2.4rem,14vw,4.2rem);font-weight:800;line-height:1;font-variant-numeric:tabular-nums}#ld{margin-top:6px;font-size:1.05rem}
+#lstat{display:inline-block;margin-top:10px;background:var(--gold);color:var(--ink);font-weight:800;border-radius:999px;padding:4px 14px;font-size:.85rem}
+.lrow{margin-top:12px}.lrow.lead{background:#fff3d1;border-radius:10px;padding:8px}.lrow small{opacity:.7}
+.feed{display:flex;gap:10px;align-items:baseline;padding:8px 0;border-top:1px solid var(--line);font-size:.95rem}.feed:first-child{border-top:0}.feed time{font-variant-numeric:tabular-nums;opacity:.7;font-size:.8rem;white-space:nowrap}.feed.up{background:#fff3d1;border-radius:8px;padding:8px;border:0;margin:4px 0}.empty{opacity:.7;margin:0}
+</style></head><body><header><h1>THE MOST</h1><p>SMK KH Dewantoro</p></header>
+<main id="pub">
+<form id="login" class="box"><h2>Data peserta</h2>
+<select id="kelas" required disabled><option value="">Memuat kelas...</option></select>
+<select id="nama" required disabled><option value="">Pilih kelas dulu</option></select>
+<div id="kodebox" hidden><canvas id="kodeimg" width="240" height="70" style="width:100%;max-width:240px;height:auto;border-radius:8px;background:#fff;display:block;margin:0 0 8px"></canvas><input id="kode" placeholder="Ketik ulang kode pada gambar" autocomplete="off" autocapitalize="characters" spellcheck="false"></div>
+<button class="full">Mulai voting</button></form>
+<form id="vote" hidden></form>
+<div id="done" class="box" hidden><h2>Voting berhasil! 🎉</h2>Terima kasih, suaramu sudah tersimpan.</div>
+<p id="msg" class="err" role="alert"></p></main>
+<main id="adm" hidden><form id="alogin" class="box"><h2>Login admin</h2><input id="email" type="email" placeholder="Email" required><input id="pw" type="password" placeholder="Password" required><button class="full">Masuk</button></form>
+<div id="panel" hidden></div><p id="amsg" class="err" role="alert"></p></main>
+<main id="live" hidden><div class="clock"><div id="lt">--:--:--</div><div id="ld"></div><div id="lstat"></div></div>
+<div id="lcats"></div><div class="box"><h2>Perubahan posisi</h2><div id="lmoves"></div></div><div class="box"><h2>Riwayat suara terbaru</h2><div id="lfeed"></div></div><p id="lupd" style="text-align:center;opacity:.7"></p><p id="lmsg" class="err" role="alert"></p></main>
+<dialog id="dlg"><h2>Kirim pilihan?</h2><div id="sum"></div><p>Setelah dikirim, pilihan tidak bisa diubah.</p><div class="row"><button class="alt" id="no">Periksa lagi</button><button id="yes">Ya, kirim</button></div></dialog>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script><script>
+// Isi dari Supabase > Project Settings > API. HANYA anon/publishable key, JANGAN service_role.
+const SUPABASE_URL = "https://zsmwwqbdaxixexynhbnq.supabase.co";
+const SUPABASE_KEY = "sb_publishable_qSKe-wFcKHo41dE6K1AGCQ_Ro4JM8U4";
+const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const ok = r => { if (r.error) throw r.error; return r.data; };
+const load = () => Promise.all(['categories','candidates','settings'].map(t => db.from(t).select().order('id').then(ok)))
+  .then(([k,c,s]) => ({cats: k.sort((a,b) => a.sort-b.sort), cands: c, set: s[0]}));
+</script>
+<script>
+onhashchange = () => location.reload();
+if (location.hash == '#live') {
+$('#pub').hidden = true; $('#live').hidden = false; document.title = 'Live THE MOST';
+const dfmt = new Intl.DateTimeFormat('id-ID', {timeZone:'Asia/Jakarta', weekday:'long', day:'numeric', month:'long', year:'numeric'});
+const tfmt = new Intl.DateTimeFormat('id-ID', {timeZone:'Asia/Jakarta', hour:'2-digit', minute:'2-digit', second:'2-digit', hourCycle:'h23'});
+const jam = n => tfmt.format(n).replace(/\./g, ':');
+const tick = () => { const n = new Date(); $('#lt').textContent = jam(n); $('#ld').textContent = dfmt.format(n); };
+tick(); setInterval(tick, 1000);
+const medal = ['🥇','🥈','🥉'];
+let busy = false; const rankPrev = {}, moves = [];
+async function drawLive() {
+  if (busy) return; busy = true;
+  try {
+    const d = await load();
+    const tot = Object.fromEntries(ok(await db.rpc('public_results')).map(r => [r.candidate_id, +r.total]));
+    let rec = []; try { rec = ok(await db.rpc('public_recent_votes')); } catch {}
+    $('#lstat').textContent = d.set.is_open ? 'VOTING DIBUKA' : 'VOTING DITUTUP';
+    $('#lcats').innerHTML = d.cats.map(k => {
+      const l = d.cands.filter(c => c.category_id == k.id).sort((a,b) => (tot[b.id]||0) - (tot[a.id]||0)), s = l.reduce((n,c) => n + (tot[c.id]||0), 0);
+      return `<div class="box"><h2>${esc(k.name)}</h2>` + l.map((c,i) => { const n = tot[c.id]||0, p = s ? (n*100/s).toFixed(1) : '0.0';
+        return `<div class="lrow ${i==0 && n>0 ? 'lead' : ''}"><b>${n>0 && i<3 ? medal[i] : (i+1)+'.'} ${esc(c.name)}</b> <small>(${esc(c.kelas)})</small><br>${n} suara · ${p}%</div><meter max="100" value="${p}"></meter>`; }).join('') + '</div>'; }).join('');
+    const cn = Object.fromEntries(d.cands.map(c => [c.id, c])), kn = Object.fromEntries(d.cats.map(k => [k.id, k.name]));
+    const stamp = new Intl.DateTimeFormat('id-ID', {timeZone:'Asia/Jakarta', day:'numeric', month:'short', year:'numeric'});
+    const now = new Date(), when = x => stamp.format(x) + ' ' + jam(x) + ' WIB';
+    d.cats.forEach(k => { const l = d.cands.filter(c => c.category_id == k.id).sort((a,b) => (tot[b.id]||0) - (tot[a.id]||0) || a.id - b.id);
+      l.forEach((c,i) => { const n = tot[c.id]||0; if (rankPrev[c.id] !== undefined && n > 0 && i < rankPrev[c.id] && i < 3) { moves.unshift({t: now, txt: `${c.name} naik ke posisi ${i+1} di ${k.name}`}); moves.length = Math.min(moves.length, 20); } rankPrev[c.id] = i; }); });
+    $('#lmoves').innerHTML = moves.length ? moves.map(m => `<div class="feed up"><time>${when(m.t)}</time><span>🔺 <b>${esc(m.txt)}</b></span></div>`).join('') : '<p class="empty">Belum ada perubahan posisi sejak halaman dibuka.</p>';
+    const rows = rec.filter(r => r.voted_at);
+    $('#lfeed').innerHTML = rows.length ? rows.map(r => { const c = cn[r.cand_id]; return `<div class="feed"><time>${when(new Date(r.voted_at))}</time><span>Suara masuk untuk <b>${esc(c ? c.name : '?')}</b> (${esc(c ? kn[c.category_id] : '')})</span></div>`; }).join('') : '<p class="empty">Belum ada suara baru.</p>';
+    $('#lupd').textContent = 'Diperbarui ' + jam(new Date()) + ' WIB';
+    $('#lmsg').textContent = '';
+  } catch { $('#lmsg').textContent = 'Gagal memuat hasil. Mencoba lagi...'; }
+  busy = false;
+}
+drawLive(); setInterval(drawLive, 5000);
+} else if (location.hash == '#admin') {
+$('#pub').hidden = true; $('#adm').hidden = false; document.title = 'Admin THE MOST';
+let d, voters, timer;
+const fail = e => $('#amsg').textContent = e.message;
+const btn = (a,id,t) => `<button class="alt" data-a="${a}" data-id="${id}">${t}</button>`;
+async function draw() {
+  d = await load();
+  const tot = Object.fromEntries(ok(await db.rpc('results')).map(r => [r.candidate_id, +r.total]));
+  const v = await db.from('voters').select('*',{count:'exact'}).order('id',{ascending:false}).limit(20); ok(v); voters = v.count;
+  d.tot = tot;
+  const open = [...document.querySelectorAll('details[open]')].length;
+  $('#panel').innerHTML = `<div class="box"><h2>${voters} peserta sudah voting</h2><div class="row">
+  ${btn('open','',d.set.is_open?'Tutup voting':'Buka voting')}${btn('req','',d.set.require_code?'Matikan kode voting':'Wajibkan kode voting')}
+  ${btn('codes','','Buat & unduh kode')}${btn('csv','','Ekspor CSV')}${btn('addk','','Tambah kategori')}${btn('out','','Keluar')}</div>
+  <p>Status: <b>${d.set.is_open?'DIBUKA':'DITUTUP'}</b>. Kode voting: <b>${d.set.require_code?'wajib':'tidak wajib'}</b>.</p></div>`
+  + d.cats.map(k => { const l = d.cands.filter(c => c.category_id==k.id).sort((a,b) => (tot[b.id]||0)-(tot[a.id]||0)), s = l.reduce((n,c) => n+(tot[c.id]||0),0);
+    return `<div class="box"><h2>${esc(k.name)}</h2><div class="row">${btn('editk',k.id,'Edit')}${btn('delk',k.id,'Hapus')}${btn('addc',k.id,'Tambah kandidat')}</div>`
+    + l.map(c => { const n = tot[c.id]||0, p = s ? (n*100/s).toFixed(1) : '0.0'; return `<div class="row"><span><b>${esc(c.name)}</b> (${esc(c.kelas)})<br>${n} suara, ${p}%</span>${btn('editc',c.id,'Edit')}${btn('delc',c.id,'Hapus')}</div><meter max="100" value="${p}"></meter>`; }).join('') + '</div>'; }).join('')
+  + `<details class="box" ${open?'open':''}><summary>20 peserta terakhir</summary>${v.data.map(x => `<div class="row"><span>${esc(x.name)} (${esc(x.kelas)})</span>${btn('delv',x.id,'Hapus suara')}</div>`).join('')}</details>`;
+}
+function download(name, rows) {
+  const cell = x => { let s = String(x); if (/^[=+\-@]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g,'""') + '"'; };
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + rows.map(r => r.map(cell).join(',')).join('\r\n')], {type:'text/csv'})); a.download = name; a.click();
+}
+$('#panel').onclick = async e => { const {a,id} = e.target.dataset; if (!a) return; $('#amsg').textContent = '';
+  const k = d.cats.find(x => x.id==id), c = d.cands.find(x => x.id==id), sure = () => confirm('Yakin hapus? Suara terkait ikut terhapus.');
+  try {
+    if (a=='open') ok(await db.from('settings').update({is_open:!d.set.is_open}).eq('id',1));
+    if (a=='req') ok(await db.from('settings').update({require_code:!d.set.require_code}).eq('id',1));
+    if (a=='out') { await db.auth.signOut(); return location.reload(); }
+    if (a=='addk' || a=='editk') { const name = prompt('Nama kategori', a=='editk'?k.name:''); if (name) ok(await (a=='addk' ? db.from('categories').insert({name, sort:d.cats.length+1}) : db.from('categories').update({name}).eq('id',id))); }
+    if (a=='addc' || a=='editc') { const name = prompt('Nama kandidat', a=='editc'?c.name:''); if (!name) return; const kelas = prompt('Kelas', a=='editc'?c.kelas:'') || '';
+      ok(await (a=='addc' ? db.from('candidates').insert({category_id:id, name, kelas}) : db.from('candidates').update({name,kelas}).eq('id',id))); }
+    const t = {delk:'categories', delc:'candidates', delv:'voters'}[a]; if (t && sure()) ok(await db.from(t).delete().eq('id',id));
+    if (a=='codes') { const n = Math.min(+prompt('Jumlah kode (maks 1000)', 100), 1000); if (!n) return;
+      const list = Array.from({length:n}, () => ({code: [...crypto.getRandomValues(new Uint8Array(8))].map(b => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b%32]).join('')}));
+      ok(await db.from('codes').insert(list)); download('kode-voting.csv', [['Kode'], ...list.map(x => [x.code])]); }
+    if (a=='csv') download('hasil-the-most.csv', [['Kategori','Kandidat','Kelas','Suara','Persen'], ...d.cats.flatMap(k => { const l = d.cands.filter(c => c.category_id==k.id), s = l.reduce((n,c) => n+(d.tot[c.id]||0),0); return l.map(c => [k.name,c.name,c.kelas,d.tot[c.id]||0, s?((d.tot[c.id]||0)*100/s).toFixed(1):0]); })]);
+    await draw();
+  } catch (err) { fail(err); }
+};
+async function start() {
+  if (!(await db.auth.getSession()).data.session) return;
+  if (!ok(await db.rpc('is_admin'))) { await db.auth.signOut(); throw Error('Akun ini bukan admin.'); }
+  $('#alogin').hidden = true; $('#panel').hidden = false; await draw();
+  clearInterval(timer); timer = setInterval(() => draw().catch(fail), 5000);
+}
+$('#alogin').onsubmit = async e => { e.preventDefault(); $('#amsg').textContent = '';
+  try { ok(await db.auth.signInWithPassword({email:$('#email').value, password:$('#pw').value})); await start(); } catch (err) { fail(err); } };
+start().catch(fail);
+} else {
+let data, choices, kelasOk = false;
+// Mode voting ulang couple: dibuka lewat link ...#ulang
+const ULANG = location.hash == '#ulang', COUPLE = 2;
+const devId = () => { try { return localStorage.dev || (localStorage.dev = crypto.randomUUID()); } catch { return crypto.randomUUID(); } };
+const kelasName = x => typeof x === 'string' ? x : (x.kelas ?? x.name ?? x.nama ?? x.class_name ?? Object.values(x)[0]);
+// PERUBAHAN 1: mode #ulang pakai get_recast_classes, mode biasa tetap get_public_classes
+const loadKelas = () => db.rpc(ULANG ? 'get_recast_classes' : 'get_public_classes').then(ok).then(rows => {
+  const list = [...new Set((rows || []).map(kelasName).filter(Boolean))];
+  if (!list.length) throw Error('Daftar kelas kosong');
+  $('#kelas').innerHTML = '<option value="">Pilih kelas</option>' + list.map(k => `<option value="${esc(k)}">${esc(k)}</option>`).join('');
+  $('#kelas').disabled = false; kelasOk = true;
+});
+const isValid = r => { if (Array.isArray(r)) r = r[0];
+  if (r && typeof r === 'object') { const k = ['valid','is_valid','ok','validate_student'].find(k => k in r); if (!k) return true; r = r[k]; }
+  return r === true || r === 't' || r === 'true'; };
+
+// Saat kelas dipilih, isi dropdown nama otomatis
+$('#kelas').onchange = async () => {
+  const n = $('#nama'), kelas = $('#kelas').value;
+  n.disabled = true; $('#msg').textContent = '';
+  if (!kelas) { n.innerHTML = '<option value="">Pilih kelas dulu</option>'; return; }
+  n.innerHTML = '<option value="">Memuat nama...</option>';
+  try {
+    // PERUBAHAN 2: mode #ulang pakai get_recast_students, mode biasa tetap get_public_students
+    const rows = ok(await db.rpc(ULANG ? 'get_recast_students' : 'get_public_students', {p_kelas: kelas}));
+    if ($('#kelas').value !== kelas) return;
+    if (!rows.length) { n.innerHTML = '<option value="">Tidak ada nama di kelas ini</option>'; return; }
+    n.innerHTML = '<option value="">Pilih nama</option>' + rows.map(r => `<option value="${esc(r.name)}">${esc(r.name)}</option>`).join('');
+    n.disabled = false;
+  } catch {
+    n.innerHTML = '<option value="">Gagal memuat</option>';
+    $('#msg').textContent = 'Gagal memuat daftar nama. Muat ulang halaman.';
+  }
+};
+
+const sudahVoting = () => { try { return localStorage.voted === '1'; } catch { return false; } };
+const lockHp = () => { $('#login').hidden = true; $('#vote').hidden = true; $('#done').hidden = false;
+  $('#done').innerHTML = '<h2>Kamu sudah voting 🎉</h2>HP ini sudah dipakai untuk voting. Satu HP hanya bisa satu kali.'; };
+if (ULANG) { $('#login h2').textContent = 'Voting ulang: Couple';
+  $('#login h2').insertAdjacentHTML('afterend', '<p>Khusus peserta yang pilihan couple-nya dihapus. Pilih nama kamu, lalu pilih couple baru. Pilihan kategori lain tidak berubah.</p>');
+  $('#login button').textContent = 'Cek & lanjut'; }
+else if (sudahVoting()) lockHp();
+
+function gambarKode(kode) {
+  const cv = $('#kodeimg'), g = cv.getContext('2d'), W = cv.width, H = cv.height, r = (a, b) => a + Math.random() * (b - a);
+  g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
+  for (let i = 0; i < 6; i++) { g.strokeStyle = `hsl(${r(0,360)},50%,70%)`; g.lineWidth = r(1,2.5); g.beginPath(); g.moveTo(r(0,W), r(0,H)); g.bezierCurveTo(r(0,W), r(0,H), r(0,W), r(0,H), r(0,W), r(0,H)); g.stroke(); }
+  const step = W / (kode.length + 1);
+  [...kode].forEach((ch, i) => { g.save(); g.translate(step * (i + 1), H / 2 + r(-6, 6)); g.rotate(r(-.35, .35));
+    g.font = `bold ${r(30, 38)}px monospace`; g.fillStyle = `hsl(${r(0,360)},60%,30%)`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ch, 0, 0); g.restore(); });
+  for (let i = 0; i < 70; i++) { g.fillStyle = `hsla(${r(0,360)},50%,40%,.5)`; g.fillRect(r(0,W), r(0,H), 2, 2); }
+}
+Promise.all([load(), loadKelas()]).then(([d]) => { data = d; $('#kodebox').hidden = ULANG || !d.set.require_code; $('#kode').required = !ULANG && d.set.require_code;
+  if (!ULANG && d.set.require_code) db.rpc('issue_code', {p_device: devId()}).then(ok).then(gambarKode)
+    .catch(() => $('#msg').textContent = 'Gagal memuat kode. Muat ulang halaman.');
+  if (!ULANG && !d.set.is_open) { $('#msg').textContent = 'Voting belum dibuka atau sudah ditutup.'; $('#login button').disabled = true; }
+}).catch(() => $('#msg').textContent = 'Gagal memuat. Periksa koneksi lalu muat ulang.');
+$('#login').onsubmit = async e => { e.preventDefault(); if (!data || !kelasOk) return;
+  const b = $('#login button'), nama = $('#nama').value;
+  $('#msg').textContent = ''; b.disabled = true;
+  try {
+    if (ULANG) {
+      if (ok(await db.rpc('can_recast_couple', {p_name: nama, p_device: devId()})) !== true) {
+        $('#msg').textContent = 'Kamu tidak terdaftar untuk voting ulang couple, atau sudah mengisinya. Hubungi panitia.'; return; }
+    } else if (!isValid(ok(await db.rpc('validate_student', {p_name: nama, p_kelas: $('#kelas').value})))) {
+      $('#msg').textContent = 'Maaf, nama dan kelas tidak terdaftar sebagai peserta. Hubungi panitia.'; return; }
+  } catch { $('#msg').textContent = 'Gagal memeriksa data peserta. Periksa koneksi lalu coba lagi.'; return; }
+  finally { b.disabled = !ULANG && !data.set.is_open; }
+  $('#vote').innerHTML = data.cats.filter(k => !ULANG || k.id == COUPLE).map(k => { const l = data.cands.filter(c => c.category_id == k.id); return l.length ? `<fieldset class="box"><legend><b>${esc(k.name)}</b></legend>${l.map(c =>
+    `<label class="opt"><input type="radio" name="${k.id}" value="${c.id}" required><span>${esc(c.name)}<small>${esc(c.kelas)}</small></span></label>`).join('')}</fieldset>` : '' }).join('') + '<div class="bar"><button>SUBMIT VOTE</button></div>';
+  $('#login').hidden = true; $('#vote').hidden = false; scrollTo(0,0); };
+$('#vote').onsubmit = e => { e.preventDefault(); choices = Object.fromEntries(new FormData(e.target));
+  $('#sum').innerHTML = data.cats.filter(k => choices[k.id]).map(k => `<p><small>${esc(k.name)}</small><br><b>${esc(data.cands.find(c => c.id == choices[k.id]).name)}</b></p>`).join('');
+  $('#dlg').showModal(); };
+$('#no').onclick = () => $('#dlg').close();
+$('#yes').onclick = async () => { $('#yes').disabled = true; $('#msg').textContent = '';
+  const dev = devId();
+  const {error} = await (ULANG
+    ? db.rpc('recast_couple', {p_name: $('#nama').value, p_device: dev, p_candidate: +choices[COUPLE]})
+    : db.rpc('cast_vote', {p_name: $('#nama').value, p_kelas: $('#kelas').value, p_device: dev, p_code: $('#kode').value.trim().toUpperCase(), p_choices: choices}));
+  $('#dlg').close(); $('#yes').disabled = false;
+  if (error) return alert(error.message);
+  if (!ULANG) try { localStorage.voted = '1'; } catch {}
+  $('#vote').hidden = true; $('#done').hidden = false; scrollTo(0,0); };
+}
+</script></body></html>
